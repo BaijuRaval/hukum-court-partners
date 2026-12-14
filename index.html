@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Hukum Court Partners</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #071e15;
+      color: #f6eed8;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    #game-canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* Diegetic Parlor Overlays (Title, Round End) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(6, 22, 16, 0.42) 0%, rgba(4, 14, 10, 0.84) 100%);
+      pointer-events: auto;
+      z-index: 20;
+    }
+
+    .parlor-card {
+      width: min(520px, 94vw);
+      padding: 30px 32px 28px;
+      border-radius: 18px;
+      background: linear-gradient(165deg, rgba(16, 44, 33, 0.97) 0%, rgba(9, 25, 19, 0.99) 100%);
+      border: 2px solid #d6aa46;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.68), inset 0 0 0 4px rgba(214, 170, 70, 0.15);
+      text-align: center;
+    }
+
+    .parlor-crest {
+      font-size: 13px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e8c369;
+      margin-bottom: 8px;
+    }
+
+    .parlor-title {
+      font-size: clamp(30px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.12;
+      color: #fff6dc;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+      margin-bottom: 12px;
+    }
+
+    .parlor-sub {
+      font-size: 16px;
+      line-height: 1.5;
+      color: #d6e4dc;
+      margin-bottom: 18px;
+    }
+
+    .suit-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 24px;
+      margin-bottom: 16px;
+    }
+
+    .suit-row .red { color: #ef5a67; }
+    .suit-row .blk { color: #f1e6c9; }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 220px;
+      min-height: 52px;
+      padding: 12px 32px;
+      border-radius: 999px;
+      border: 2px solid #ffe49b;
+      background: linear-gradient(180deg, #e8bc50 0%, #bd8c25 100%);
+      color: #161004;
+      font-family: 'Poppins', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .cta-btn:hover, .cta-btn:focus-visible {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .record-line {
+      margin-top: 16px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #c4d7ca;
+    }
+
+    /* Round Complete Modal */
+    .modal-title {
+      font-size: clamp(26px, 4.5vw, 36px);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .modal-title.win { color: #83f0b2; }
+    .modal-title.lose { color: #ff9c8e; }
+
+    .hands-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0 22px;
+    }
+
+    .hands-box {
+      padding: 16px 14px;
+      border-radius: 14px;
+      background: rgba(7, 22, 16, 0.82);
+      border: 1.5px solid rgba(218, 178, 86, 0.42);
+    }
+
+    .hands-box-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: #d4e3da;
+      margin-bottom: 6px;
+    }
+
+    .hands-box-val {
+      font-family: 'Poppins', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffe294;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Compact Phone Landscape / Portrait adjustments */
+    @media (max-height: 460px), (max-width: 780px) {
+      .parlor-card {
+        padding: 18px 20px;
+      }
+      .parlor-sub {
+        font-size: 14px;
+        margin-bottom: 12px;
+      }
+      .hands-box-val {
+        font-size: 22px;
+      }
+    }
+  </style>
+<script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script></head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Overlay -->
+  <section id="title-overlay" class="overlay-backdrop" aria-label="Title Screen">
+    <div class="parlor-card">
+      <div class="parlor-crest">4-Player Court Piece</div>
+      <h1 class="parlor-title">Hukum Court Partners</h1>
+      <div class="suit-row" aria-hidden="true">
+        <span class="blk">♠</span>
+        <span class="red">♥</span>
+        <span class="blk">♣</span>
+        <span class="red">♦</span>
+      </div>
+      <p class="parlor-sub">
+        Partner with Player 3 across the table. Follow the lead suit, play Hukum (trump) when void, and win 7 or more of the 13 hands to claim the round.
+      </p>
+      <button id="btn-start" class="cta-btn" type="button">Deal Cards</button>
+      <div id="title-record" class="record-line">You &amp; Partner vs Opponents · Win 7+ Hands</div>
+    </div>
+  </section>
+
+  <!-- Round Complete Overlay -->
+  <section id="round-overlay" class="overlay-backdrop hidden" aria-label="Round Summary">
+    <div class="parlor-card">
+      <div class="parlor-crest">All 13 Hands Complete</div>
+      <h2 id="round-title" class="modal-title win">You won</h2>
+      <p id="round-subtitle" class="parlor-sub">You &amp; Player 3 won 8 of 13 hands.</p>
+      <div class="hands-grid">
+        <div class="hands-box">
+          <div class="hands-box-label">You &amp; Partner (P3)</div>
+          <div id="round-hands-a" class="hands-box-val">0 Hands</div>
+        </div>
+        <div class="hands-box">
+          <div class="hands-box-label">Opponents (P2 &amp; P4)</div>
+          <div id="round-hands-b" class="hands-box-val">0 Hands</div>
+        </div>
+      </div>
+      <button id="btn-next-round" class="cta-btn" type="button">Play Next Round</button>
+      <div id="round-record" class="record-line">Rounds Won: You 0 – 0 Opponents</div>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
