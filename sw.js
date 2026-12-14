@@ -1,4 +1,4 @@
-const CACHE = 'hukum-v1';
+const CACHE = 'hukum-v2';
 const ASSETS = [
   "./",
   "./index.html",

@@ -3025,7 +3025,10 @@
       roundHandsA: document.getElementById("round-hands-a"),
       roundHandsB: document.getElementById("round-hands-b"),
       roundRecord: document.getElementById("round-record"),
-      nextRoundBtn: document.getElementById("btn-next-round")
+      nextRoundBtn: document.getElementById("btn-next-round"),
+      leaveOverlay: document.getElementById("leave-overlay"),
+      keepBtn: document.getElementById("btn-keep-playing"),
+      quitBtn: document.getElementById("btn-quit-title")
     };
     resizeHandler;
     constructor(canvas, feltImg, cardBackImg) {
@@ -3068,6 +3071,16 @@
       cancelAnimationFrame(this.rafId);
       window.removeEventListener("resize", this.resizeHandler);
       this.unsubscribeAutoSave();
+    }
+    showTitle() {
+      this.screen = "title";
+      this.phase = "idle";
+      this.paused = false;
+      this.lastTimestamp = performance.now();
+      this.dom.leaveOverlay.classList.add("hidden");
+      this.dom.roundOverlay.classList.add("hidden");
+      this.dom.titleOverlay.classList.remove("hidden");
+      this.updateRecordDisplays();
     }
     pause() {
       this.paused = true;
@@ -3141,6 +3154,33 @@
         this.audio.unlock();
         this.audio.playSfx("ui_click");
         this.startNewRound(true);
+      });
+      history.replaceState({ root: true }, "");
+      window.addEventListener("popstate", () => {
+        if (this.screen === "title") return;
+        if (this.screen === "playing") {
+          if (this.dom.leaveOverlay.classList.contains("hidden")) {
+            this.dom.leaveOverlay.classList.remove("hidden");
+            this.pause();
+          } else {
+            this.dom.leaveOverlay.classList.add("hidden");
+            this.resume();
+          }
+          history.pushState({ app: true }, "");
+          return;
+        }
+        this.showTitle();
+      });
+      this.dom.keepBtn.addEventListener("click", () => {
+        this.audio.unlock();
+        this.audio.playSfx("ui_click");
+        this.dom.leaveOverlay.classList.add("hidden");
+        this.resume();
+      });
+      this.dom.quitBtn.addEventListener("click", () => {
+        this.audio.unlock();
+        this.audio.playSfx("ui_click");
+        this.showTitle();
       });
       this.dom.nextRoundBtn.addEventListener("click", () => {
         this.audio.unlock();
@@ -3539,6 +3579,7 @@
         this.roundStarter = 0;
       }
       this.screen = "playing";
+      if (history.state && history.state.root) history.pushState({ app: true }, "");
       this.dom.titleOverlay.classList.add("hidden");
       this.dom.roundOverlay.classList.add("hidden");
       this.layout = this.computeLayout(window.innerWidth, window.innerHeight);

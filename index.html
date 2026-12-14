@@ -235,6 +235,17 @@
     </div>
   </section>
 
+  <!-- Leave Match Overlay -->
+  <section id="leave-overlay" class="overlay-backdrop hidden" aria-label="Leave Match">
+    <div class="parlor-card">
+      <div class="parlor-crest">Match in progress</div>
+      <h2 class="modal-title win">Leave match?</h2>
+      <p class="parlor-sub">Your current round will be lost.</p>
+      <button id="btn-keep-playing" class="cta-btn" type="button">Keep Playing</button>
+      <button id="btn-quit-title" class="cta-btn" type="button" style="margin-top:12px;opacity:.85">Quit to Title</button>
+    </div>
+  </section>
+
   <script src="dist/bundle.js"></script>
 <script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>

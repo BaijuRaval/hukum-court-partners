@@ -176,6 +176,9 @@ export class HukumGame {
     roundHandsB: document.getElementById('round-hands-b')!,
     roundRecord: document.getElementById('round-record')!,
     nextRoundBtn: document.getElementById('btn-next-round') as HTMLButtonElement,
+    leaveOverlay: document.getElementById('leave-overlay')!,
+    keepBtn: document.getElementById('btn-keep-playing') as HTMLButtonElement,
+    quitBtn: document.getElementById('btn-quit-title') as HTMLButtonElement,
   };
 
   private resizeHandler: () => void;
@@ -230,6 +233,17 @@ export class HukumGame {
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.resizeHandler);
     this.unsubscribeAutoSave();
+  }
+
+  private showTitle(): void {
+    this.screen = 'title';
+    this.phase = 'idle';
+    this.paused = false;
+    this.lastTimestamp = performance.now();
+    this.dom.leaveOverlay.classList.add('hidden');
+    this.dom.roundOverlay.classList.add('hidden');
+    this.dom.titleOverlay.classList.remove('hidden');
+    this.updateRecordDisplays();
   }
 
   public pause(): void {
@@ -309,6 +323,35 @@ export class HukumGame {
     };
     window.addEventListener('pointerdown', unlockOnce, { once: true });
     window.addEventListener('keydown', unlockOnce, { once: true });
+
+    // Android/browser Back button: never exit straight from a match
+    history.replaceState({ root: true }, '');
+    window.addEventListener('popstate', () => {
+      if (this.screen === 'title') return;
+      if (this.screen === 'playing') {
+        if (this.dom.leaveOverlay.classList.contains('hidden')) {
+          this.dom.leaveOverlay.classList.remove('hidden');
+          this.pause();
+        } else {
+          this.dom.leaveOverlay.classList.add('hidden');
+          this.resume();
+        }
+        history.pushState({ app: true }, '');
+        return;
+      }
+      this.showTitle();
+    });
+    this.dom.keepBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playSfx('ui_click');
+      this.dom.leaveOverlay.classList.add('hidden');
+      this.resume();
+    });
+    this.dom.quitBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playSfx('ui_click');
+      this.showTitle();
+    });
 
     this.dom.startBtn.addEventListener('click', () => {
       this.audio.unlock();
@@ -801,6 +844,7 @@ export class HukumGame {
     }
 
     this.screen = 'playing';
+    if ((history.state as { root?: boolean } | null)?.root) history.pushState({ app: true }, '');
     this.dom.titleOverlay.classList.add('hidden');
     this.dom.roundOverlay.classList.add('hidden');
     this.layout = this.computeLayout(window.innerWidth, window.innerHeight);
